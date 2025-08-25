@@ -10,7 +10,7 @@ const CACHE_FILE = path.join(process.env.CACHE_DIR || __dirname, "embeddings_cac
 
 // Hard-Coded API key. ***************CAREFUL*****************
 const openai = new OpenAI({
-  apiKey: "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"
+  apiKey: "OPENAI_API_KEY"
 });
 
 const app = express();
