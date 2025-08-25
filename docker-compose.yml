@@ -1,0 +1,42 @@
+version: "3.8"
+services:
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama:/root/.ollama
+    restart: unless-stopped
+
+  openwebui:
+    image: ghcr.io/open-webui/open-webui:main
+    depends_on:
+      - ollama
+    ports:
+      - "3001:8080"         # 브라우저: http://localhost:3001
+    volumes:
+      - open-webui:/app/backend/data
+    restart: unless-stopped
+
+  nodeapp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      - PORT=3000
+      - PDF_DIR=/app/pdfs
+      - CACHE_DIR=/app/cache
+      # (OpenAI 계속 쓸거면) OPENAI_API_KEY=${OPENAI_API_KEY}
+      - OLLAMA_BASE_URL=http://ollama:11434
+    volumes:
+      - ./pdfs:/app/pdfs          # 로컬 pdfs 폴더를 컨테이너로
+      - ./cache:/app/cache        # 캐시 폴더(아래 1분만에 만들거야)
+    ports:
+      - "3002:3000"               # 브라우저/API: http://localhost:3002
+    depends_on:
+      - ollama
+    restart: unless-stopped
+
+volumes:
+  ollama:
+  open-webui:

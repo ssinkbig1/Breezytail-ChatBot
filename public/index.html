@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>BreezyTail Chatbot</title>
+  <style>
+    body {
+      font-family: "Arial", sans-serif;
+      background: #f9f9f9;
+      margin: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .chat-container {
+      width: 700px;
+      height: 80vh;
+      background: #fff;
+      border-radius: 15px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Header */
+    .chat-header {
+      background: #fff7ec;
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: bold;
+      font-size: 18px;
+      color: #ff8c00;
+      border-bottom: 1px solid #eee;
+      cursor: pointer;
+    }
+
+    .chat-header span {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .chat-header img {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+    }
+
+    /* Chat area */
+    .chat-box {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      background: #fdfdfd;
+      font-size: 16px;
+    }
+
+    .message-container {
+      display: flex;
+      flex-direction: column;
+      max-width: 75%;
+    }
+
+    .message {
+      padding: 14px 18px;
+      border-radius: 20px;
+      font-size: 15px;
+      line-height: 1.5;
+      word-wrap: break-word;
+    }
+
+    /* Bot messages */
+    .bot {
+      align-self: flex-start;
+      background: #fcba03;
+      color: #333;
+      border-bottom-left-radius: 6px;
+    }
+
+    /* User messages */
+    .user {
+      align-self: flex-end;
+      background: #eee;
+      color: #333;
+      border-bottom-right-radius: 6px;
+    }
+
+    /* Timestamp */
+    .timestamp {
+      font-size: 12px;
+      color: #888;
+      margin-top: 4px;
+    }
+
+    /* Footer input */
+    .chat-input {
+      display: flex;
+      padding: 15px;
+      border-top: 1px solid #eee;
+      background: #fff;
+    }
+
+    .chat-input input {
+      flex: 1;
+      padding: 12px 18px;
+      border: 1px solid #ccc;
+      border-radius: 25px;
+      font-size: 16px;
+      outline: none;
+    }
+
+    .chat-input button {
+      background: #ff8c00;
+      border: none;
+      color: white;
+      margin-left: 12px;
+      padding: 0 18px;
+      font-size: 18px;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+
+    .chat-input button:hover {
+      background: #fcba03;
+    }
+  </style>
+</head>
+<body>
+  <div class="chat-container">
+    <!-- Header with logo + title -->
+    <div class="chat-header" onclick="refreshChat()">
+      <span>
+        <!-- 👇 Replace with your own logo in /public -->
+        <img src="logo.png" alt="logo">
+        BreezyTail
+      </span>
+      <span title="Refresh Chat">↻</span>
+    </div>
+
+    <!-- Chat Messages -->
+    <div class="chat-box" id="chat"></div>
+
+    <!-- Input Field -->
+    <div class="chat-input">
+      <input id="question" type="text" placeholder="Message...">
+      <button onclick="ask()">➤</button>
+    </div>
+  </div>
+
+  <script>
+    const input = document.getElementById("question");
+
+    // ---- Event: send on "Enter"
+    input.addEventListener("keypress", function (e) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        ask();
+      }
+    });
+
+    // ---- Main ask function
+    async function ask() {
+      const q = input.value.trim();
+      if (!q) return;
+      appendMessage("You", q, "user");
+      input.value = "";
+
+      const resp = await fetch("/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: q })
+      });
+      const data = await resp.json();
+      appendMessage("BreezyTail", data.answer, "bot");
+    }
+
+    // ---- Append message with timestamp
+    function appendMessage(sender, text, type) {
+      const chat = document.getElementById("chat");
+
+      const container = document.createElement("div");
+      container.className = "message-container";
+      container.style.alignSelf = type === "user" ? "flex-end" : "flex-start";
+
+      const div = document.createElement("div");
+      div.className = `message ${type}`;
+      div.textContent = text;
+
+      const ts = document.createElement("div");
+      ts.className = "timestamp";
+      ts.textContent = formatTime(new Date());
+
+      container.appendChild(div);
+      container.appendChild(ts);
+      chat.appendChild(container);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function formatTime(date) {
+      let hours = date.getHours();
+      let minutes = date.getMinutes();
+      const ampm = hours >= 12 ? "PM" : "AM";
+      hours = hours % 12;
+      hours = hours ? hours : 12;
+      minutes = minutes < 10 ? "0" + minutes : minutes;
+      return `${hours}:${minutes} ${ampm}`;
+    }
+
+    // ---- Refresh button logic
+    function refreshChat() {
+      const chat = document.getElementById("chat");
+      chat.innerHTML = "";
+      showWelcomeMessage();
+    }
+
+    // ---- Welcome message
+    function showWelcomeMessage() {
+      appendMessage("BreezyTail", "안녕하세요! BreezyTail 고객지원 챗봇입니다. 무엇을 도와드릴까요?", "bot");
+    }
+
+    // Show welcome message on load
+    window.onload = showWelcomeMessage;
+  </script>
+</body>
+</html>
